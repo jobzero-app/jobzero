@@ -6,6 +6,7 @@ import 'shared/widgets/custom_drawer.dart';
 import 'shared/widgets/glass_bottom_nav_bar.dart';
 
 // Feature modules
+import 'features/auth/login_page.dart';
 import 'features/home/home_page.dart';
 import 'features/chat_and_call/calls/call_page.dart';
 import 'features/jobs/job_page.dart';
@@ -31,7 +32,7 @@ class JobZeroApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF121212),
       ),
-      home: const MainScreen(),
+      home: const LoginPage(),
     );
   }
 }
