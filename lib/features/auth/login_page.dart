@@ -1,68 +1,89 @@
 import 'package:flutter/material.dart';
-import '../../main.dart'; 
+import '../../main.dart';
+import 'signup_page.dart';
+import '../../services/auth_api_service.dart';
+import '../auth/forgot_password_page.dart';
 
-/// The primary authentication screen for the JobZero application.
-/// Implements a responsive, scrollable layout that guarantees full-screen
-/// height distribution regardless of the device's screen size.
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _isLoading = false;
+  bool _isPasswordHidden = true;
+
+  Future<void> _handleLogin() async {
+    String email = _emailController.text.trim();
+    String password = _passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter email and password'), backgroundColor: Colors.red),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    String result = await AuthApiService.loginUser(email, password);
+
+    setState(() => _isLoading = false);
+
+    if (result == "success") {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login Successful!'), backgroundColor: Colors.green),
+      );
+      // If successful, it will be sent to the MainScreen.
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const MainScreen()),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF121212),
       body: SafeArea(
-        // LayoutBuilder dynamically provides the viewport constraints
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  // Ensures the scrollable area is at least as tall as the viewport
-                  minHeight: constraints.maxHeight, 
-                ),
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const Spacer(flex: 1), // Top proportional spacing
+                        const Spacer(flex: 1),
                         
-                        // Brand Logo with a customized glowing shadow effect
                         Container(
                           width: 100,
                           height: 100,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            image: const DecorationImage(
-                              image: AssetImage('assets/Final_logo.png'),
-                              fit: BoxFit.cover,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF25D366).withOpacity(0.2),
-                                blurRadius: 20,
-                                spreadRadius: 5,
-                              ),
-                            ],
+                            image: const DecorationImage(image: AssetImage('assets/Final_logo.png'), fit: BoxFit.cover),
+                            boxShadow: [BoxShadow(color: const Color(0xFF25D366).withOpacity(0.2), blurRadius: 20, spreadRadius: 5)],
                           ),
                         ),
                         const SizedBox(height: 30),
                         
-                        // Welcome Header text
-                        const Text(
-                          'Welcome Back',
-                          style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
-                        ),
+                        const Text('Welcome Back', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Sign in to continue your journey',
-                          style: TextStyle(color: Colors.white54, fontSize: 14),
-                        ),
+                        const Text('Sign in to continue your journey', style: TextStyle(color: Colors.white54, fontSize: 14)),
                         const SizedBox(height: 40),
 
-                        // Authentication Form Card
                         Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
@@ -73,14 +94,14 @@ class LoginPage extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              _buildTextField(Icons.email_outlined, 'Email Address', 'Enter your email'),
+                              _buildTextField(Icons.email_outlined, 'Email Address', 'Enter your email', _emailController, false),
                               const SizedBox(height: 20),
-                              _buildTextField(Icons.lock_outline, 'Password', 'Enter your password', isPassword: true),
+                              _buildTextField(Icons.lock_outline, 'Password', 'Enter your password', _passwordController, true),
                               
                               const SizedBox(height: 12),
                               TextButton(
                                 onPressed: () {
-                                  // TODO: Implement forgot password flow
+                                  Navigator.push(context, MaterialPageRoute(builder: (context) => const ForgotPasswordPage()));
                                 },
                                 child: const Text('Forgot Password?', style: TextStyle(color: Color(0xFF25D366), fontSize: 12)),
                               ),
@@ -94,65 +115,48 @@ class LoginPage extends StatelessWidget {
                                     backgroundColor: const Color(0xFF25D366),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   ),
-                                  onPressed: () {
-                                    // Navigates to the main application interface upon successful login
-                                    Navigator.pushReplacement(
-                                      context,
-                                      MaterialPageRoute(builder: (context) => const MainScreen()),
-                                    );
-                                  },
-                                  child: const Text('Sign In', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
+                                  onPressed: _isLoading ? null : _handleLogin,
+                                  child: _isLoading 
+                                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                                      : const Text('Sign In', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
                                 ),
                               ),
                             ],
                           ),
                         ),
                         
-                        const Spacer(flex: 2), // Flexible spacer pushing footer to the bottom
+                        const Spacer(flex: 2),
                         
-                        // Alternative Social Login Section
                         const Row(
                           children: [
                             Expanded(child: Divider(color: Colors.white24)),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16),
-                              child: Text('or continue with', style: TextStyle(color: Colors.white54, fontSize: 12)),
-                            ),
+                            Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('or continue with', style: TextStyle(color: Colors.white54, fontSize: 12))),
                             Expanded(child: Divider(color: Colors.white24)),
                           ],
                         ),
                         const SizedBox(height: 25),
                         
-                        // Google OAuth Provider Button
                         GestureDetector(
-                          onTap: () {
-                            // TODO: Implement Google OAuth authentication
-                          },
+                          onTap: () { /* Google Sign In Flow */ },
                           child: Container(
-                            width: 60,
-                            height: 60,
+                            width: 60, height: 60,
                             decoration: BoxDecoration(
                               color: const Color(0xFF1E1E1E),
                               borderRadius: BorderRadius.circular(15),
                               border: Border.all(color: Colors.white.withOpacity(0.1)),
                             ),
-                            child: const Center(
-                              child: Text('G', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
-                            ),
+                            child: const Center(child: Text('G', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold))),
                           ),
                         ),
                         
                         const SizedBox(height: 30),
                         
-                        // Footer Registration Link
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Text("Don't have an account? ", style: TextStyle(color: Colors.white54)),
                             GestureDetector(
-                              onTap: () {
-                                // TODO: Navigate to registration screen
-                              },
+                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupPage())),
                               child: const Text('Sign Up', style: TextStyle(color: Color(0xFF25D366), fontWeight: FontWeight.bold)),
                             ),
                           ],
@@ -170,19 +174,24 @@ class LoginPage extends StatelessWidget {
     );
   }
 
-  /// Helper method to construct styled text form fields for the authentication card.
-  Widget _buildTextField(IconData icon, String label, String hint, {bool isPassword = false}) {
+  Widget _buildTextField(IconData icon, String label, String hint, TextEditingController controller, bool isPassword) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
         const SizedBox(height: 8),
         TextField(
-          obscureText: isPassword,
+          controller: controller,
+          obscureText: isPassword ? _isPasswordHidden : false,
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
             prefixIcon: Icon(icon, color: Colors.white54, size: 20),
-            suffixIcon: isPassword ? const Icon(Icons.visibility_off, color: Colors.white54, size: 20) : null,
+            suffixIcon: isPassword 
+                ? IconButton(
+                    icon: Icon(_isPasswordHidden ? Icons.visibility_off : Icons.visibility, color: Colors.white54, size: 20),
+                    onPressed: () => setState(() => _isPasswordHidden = !_isPasswordHidden),
+                  ) 
+                : null,
             hintText: hint,
             hintStyle: const TextStyle(color: Colors.white24, fontSize: 13),
             filled: true,

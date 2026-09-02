@@ -15,7 +15,8 @@ import 'features/orders/order_page.dart';
 import 'features/profile/profile_page.dart';
 
 /// The entry point of the JobZero application.
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const JobZeroApp());
 }
 
