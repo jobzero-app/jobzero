@@ -17,14 +17,33 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
   bool _isPasswordHidden = true;
 
+  // Dispose controllers to prevent memory leaks
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showSnackBar(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: color),
+    );
+  }
+
   Future<void> _handleLogin() async {
     String email = _emailController.text.trim();
     String password = _passwordController.text;
 
+    // Zero-Trust Security & Input Validation
     if (email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter email and password'), backgroundColor: Colors.red),
-      );
+      _showSnackBar('Please enter email and password', Colors.red);
+      return;
+    }
+
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    if (!emailRegex.hasMatch(email)) {
+      _showSnackBar('Please enter a valid email address', Colors.red);
       return;
     }
 
@@ -32,21 +51,20 @@ class _LoginPageState extends State<LoginPage> {
 
     String result = await AuthApiService.loginUser(email, password);
 
+    // Strict Error Handling & User Feedback
+    if (!mounted) return;
+
     setState(() => _isLoading = false);
 
     if (result == "success") {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login Successful!'), backgroundColor: Colors.green),
-      );
-      // If successful, it will be sent to the MainScreen.
+      _showSnackBar('Login Successful!', Colors.green);
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainScreen()),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result), backgroundColor: Colors.redAccent),
-      );
+      // Generic Exception Handling
+      _showSnackBar(result, Colors.redAccent);
     }
   }
 
@@ -94,9 +112,25 @@ class _LoginPageState extends State<LoginPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              _buildTextField(Icons.email_outlined, 'Email Address', 'Enter your email', _emailController, false),
+                              // Email Input
+                              _buildTextField(
+                                icon: Icons.email_outlined, 
+                                label: 'Email Address', 
+                                hint: 'Enter your email', 
+                                controller: _emailController, 
+                                isPassword: false,
+                                keyboardType: TextInputType.emailAddress,
+                              ),
                               const SizedBox(height: 20),
-                              _buildTextField(Icons.lock_outline, 'Password', 'Enter your password', _passwordController, true),
+                              
+                              // Password Input
+                              _buildTextField(
+                                icon: Icons.lock_outline, 
+                                label: 'Password', 
+                                hint: 'Enter your password', 
+                                controller: _passwordController, 
+                                isPassword: true,
+                              ),
                               
                               const SizedBox(height: 12),
                               TextButton(
@@ -174,7 +208,15 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildTextField(IconData icon, String label, String hint, TextEditingController controller, bool isPassword) {
+  // Refactored TextField builder for better performance and strict typing
+  Widget _buildTextField({
+    required IconData icon, 
+    required String label, 
+    required String hint, 
+    required TextEditingController controller, 
+    required bool isPassword,
+    TextInputType? keyboardType,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -183,6 +225,7 @@ class _LoginPageState extends State<LoginPage> {
         TextField(
           controller: controller,
           obscureText: isPassword ? _isPasswordHidden : false,
+          keyboardType: keyboardType ?? TextInputType.text,
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
             prefixIcon: Icon(icon, color: Colors.white54, size: 20),

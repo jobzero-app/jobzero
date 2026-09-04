@@ -1,9 +1,9 @@
-// lib/core/constants/api_constants.dart
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class ApiConstants {
-  // Supabase Project URL
-  static const String supabaseUrl = 'https://pqeoviwvbyezkmniduvf.supabase.co';
+  // Base URL for API requests
+  static String get baseUrl => dotenv.env['API_BASE_URL'] ?? (throw Exception('API_BASE_URL not found in .env file'));
   
-  // Supabase Anon Public Key (දිග Key එක මෙහි දමන්න)
-  static const String supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBxZW92aXd2YnllemttbmlkdXZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgwMjA1ODgsImV4cCI6MjEwMzU5NjU4OH0.IqUrWMgfrVaJSyj6SJUq9KGPlRIZCxolHm58d_AfXQw';
+  // Authentication endpoint
+  static String get authUrl => '$baseUrl/auth';
 }

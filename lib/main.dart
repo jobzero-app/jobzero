@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Shared UI components
 import 'shared/widgets/custom_app_bar.dart';
@@ -17,6 +18,8 @@ import 'features/profile/profile_page.dart';
 /// The entry point of the JobZero application.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: ".env");
+
   runApp(const JobZeroApp());
 }
 

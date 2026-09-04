@@ -24,46 +24,59 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   bool _isPasswordHidden = true;
   bool _isConfirmHidden = true;
 
+  // Dispose controllers to prevent memory leaks
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _nicController.dispose();
+    _otpController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  // Utility method to show SnackBar messages
+  void _showSnackBar(String message, Color color) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: const TextStyle(color: Colors.white)),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
   Future<void> _handleSendOtp() async {
     String email = _emailController.text.trim();
     String nic = _nicController.text.trim();
 
-    // Manual Validation: Checking if a field is empty
+    // Zero-Trust Input Validation (Frontend)
     if (email.isEmpty || nic.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter both Email and NIC'), backgroundColor: Colors.orange)
-      );
+      _showSnackBar('Please enter both Email and NIC', Colors.orange);
+      return;
+    }
+
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    if (!emailRegex.hasMatch(email)) {
+      _showSnackBar('Please enter a valid email address', Colors.redAccent);
       return;
     }
 
     setState(() => _isLoading = true);
     
-    // Sending data to the backend API
     String result = await AuthApiService.sendForgotPasswordOtp(email, nic);
 
+    // Handle the API response
+    if (!mounted) return;
     setState(() => _isLoading = false);
 
     if (result == "success") {
-      setState(() => _isOtpSent = true); // If successful, move to the next step
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('OTP sent to your email!'), backgroundColor: Colors.green)
-      );
+      setState(() => _isOtpSent = true);
+      _showSnackBar('OTP sent to your email!', Colors.green);
     } else {
-      // Display the error message if the data in the database is missing or incorrect.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.error_outline, color: Colors.white),
-              const SizedBox(width: 10),
-              Expanded(child: Text(result, style: const TextStyle(color: Colors.white))),
-            ],
-          ), 
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        )
-      );
+      _showSnackBar(result, Colors.redAccent);
     }
   }
 
@@ -72,18 +85,19 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     String newPassword = _passwordController.text;
     String confirmPassword = _confirmPasswordController.text;
 
-    // Manual Validation: OTP and Password Verification
-    if (otp.length != 6 || newPassword.isEmpty || confirmPassword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all fields correctly'), backgroundColor: Colors.orange)
-      );
+    // Strict Validation
+    if (otp.length != 6) {
+      _showSnackBar('Please enter a valid 6-digit OTP', Colors.orange);
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      _showSnackBar('Password must be at least 8 characters long', Colors.orange);
       return;
     }
 
     if (newPassword != confirmPassword) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Passwords do not match!'), backgroundColor: Colors.redAccent)
-      );
+      _showSnackBar('Passwords do not match!', Colors.redAccent);
       return;
     }
 
@@ -95,17 +109,14 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       newPassword,
     );
 
+    if (!mounted) return;
     setState(() => _isLoading = false);
 
     if (result == "success") {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password Reset Successful! Please login.'), backgroundColor: Colors.green)
-      );
-      Navigator.pop(context); // Returns to the Login page
+      _showSnackBar('Password Reset Successful! Please login.', Colors.green);
+      Navigator.pop(context);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result), backgroundColor: Colors.redAccent)
-      );
+      _showSnackBar(result, Colors.redAccent);
     }
   }
 
@@ -168,7 +179,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF25D366), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                             onPressed: _isLoading ? null : _handleSendOtp,
-                            child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : const Text('Send OTP', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
+                            child: _isLoading ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2)) : const Text('Send OTP', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ],
@@ -209,7 +220,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF25D366), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                             onPressed: _isLoading ? null : _handleResetPassword,
-                            child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : const Text('Reset Password', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
+                            child: _isLoading ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2)) : const Text('Reset Password', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ],
